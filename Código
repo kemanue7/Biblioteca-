@@ -1,0 +1,276 @@
+using System;
+using System.Collections.Generic;
+
+namespace BibliotecaApp
+{
+    // Classe Livro
+    public class Livro
+    {
+        public string Titulo { get; set; }
+        public string Autor { get; set; }
+        public int AnoPublicacao { get; set; }
+        public bool Disponivel { get; private set; } = true;
+
+        public void Emprestar()
+        {
+            if (Disponivel)
+            {
+                Disponivel = false;
+            }
+            else
+            {
+                Console.WriteLine("Este livro já está emprestado.");
+            }
+        }
+
+        public void Devolver()
+        {
+            Disponivel = true;
+        }
+
+        public override string ToString()
+        {
+            return $"{Titulo} - {Autor} ({AnoPublicacao}) | {(Disponivel ? "Disponível" : "Indisponível")}";
+        }
+    }
+
+    // Classe abstrata Pessoa
+    public abstract class Pessoa
+    {
+        public string Nome { get; set; }
+        public int Idade { get; set; }
+
+        public abstract void ExibirInfo();
+    }
+
+    // Classe Aluno
+    public class Aluno : Pessoa
+    {
+        public string Matricula { get; set; }
+
+        public override void ExibirInfo()
+        {
+            Console.WriteLine($"Aluno: {Nome}, Idade: {Idade}, Matrícula: {Matricula}");
+        }
+    }
+
+    // Classe Professor
+    public class Professor : Pessoa
+    {
+        public string Disciplina { get; set; }
+
+        public override void ExibirInfo()
+        {
+            Console.WriteLine($"Professor: {Nome}, Idade: {Idade}, Disciplina: {Disciplina}");
+        }
+    }
+
+    // Classe Emprestimo (composição)
+    public class Emprestimo
+    {
+        public Livro Livro { get; private set; }
+        public Pessoa Pessoa { get; private set; }
+        public DateTime DataEmprestimo { get; private set; }
+        public DateTime? DataDevolucao { get; private set; }
+
+        public Emprestimo(Livro livro, Pessoa pessoa)
+        {
+            Livro = livro;
+            Pessoa = pessoa;
+            DataEmprestimo = DateTime.Now;
+        }
+
+        public void RegistrarDevolucao()
+        {
+            DataDevolucao = DateTime.Now;
+            Livro.Devolver();
+        }
+
+        public override string ToString()
+        {
+            return $"Livro: {Livro.Titulo}, Pessoa: {Pessoa.Nome}, " +
+                   $"Emprestado em: {DataEmprestimo}, " +
+                   $"Devolvido: {(DataDevolucao.HasValue ? DataDevolucao.Value.ToString() : "Ainda não")}";
+        }
+    }
+
+    // Classe Biblioteca
+    public class Biblioteca
+    {
+        private List<Livro> livros = new List<Livro>();
+        private List<Emprestimo> emprestimos = new List<Emprestimo>();
+
+        public void AdicionarLivro(Livro l)
+        {
+            livros.Add(l);
+            Console.WriteLine("Livro cadastrado com sucesso!");
+        }
+
+        public void ListarLivrosDisponiveis()
+        {
+            Console.WriteLine("=== Livros disponíveis ===");
+            foreach (var livro in livros)
+            {
+                if (livro.Disponivel)
+                    Console.WriteLine(livro);
+            }
+        }
+
+        public void RegistrarEmprestimo(Pessoa p, Livro l)
+        {
+            if (l.Disponivel)
+            {
+                l.Emprestar();
+                var emprestimo = new Emprestimo(l, p);
+                emprestimos.Add(emprestimo);
+                Console.WriteLine($"Empréstimo registrado para {p.Nome} com o livro {l.Titulo}");
+            }
+            else
+            {
+                Console.WriteLine("Livro indisponível.");
+            }
+        }
+
+        public void RegistrarDevolucao(Pessoa p, Livro l)
+        {
+            var emprestimo = emprestimos.Find(e => e.Livro == l && e.Pessoa == p && !e.DataDevolucao.HasValue);
+
+            if (emprestimo != null)
+            {
+                emprestimo.RegistrarDevolucao();
+                Console.WriteLine("Devolução registrada com sucesso!");
+            }
+            else
+            {
+                Console.WriteLine("Nenhum empréstimo encontrado para essa combinação.");
+            }
+        }
+    }
+
+    // Programa com menu
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            Biblioteca biblioteca = new Biblioteca();
+            List<Pessoa> pessoas = new List<Pessoa>(); // cadastro simples de usuários
+
+            while (true)
+            {
+                Console.WriteLine("\n=== Bem-vindo à Biblioteca ===");
+                Console.WriteLine("1 - Cadastrar livro");
+                Console.WriteLine("2 - Listar livros disponíveis");
+                Console.WriteLine("3 - Realizar empréstimo");
+                Console.WriteLine("4 - Realizar devolução");
+                Console.WriteLine("0 - Sair");
+                Console.Write("Escolha uma opção: ");
+
+                string opcao = Console.ReadLine();
+
+                switch (opcao)
+                {
+                    case "1":
+                        Console.Write("Título: ");
+                        string titulo = Console.ReadLine();
+
+                        Console.Write("Autor: ");
+                        string autor = Console.ReadLine();
+
+                        Console.Write("Ano de publicação: ");
+                        int ano = int.Parse(Console.ReadLine());
+
+                        biblioteca.AdicionarLivro(new Livro
+                        {
+                            Titulo = titulo,
+                            Autor = autor,
+                            AnoPublicacao = ano
+                        });
+                        break;
+
+                    case "2":
+                        biblioteca.ListarLivrosDisponiveis();
+                        break;
+
+                    case "3":
+                        Console.Write("Nome da pessoa: ");
+                        string nome = Console.ReadLine();
+
+                        Console.Write("Idade: ");
+                        int idade = int.Parse(Console.ReadLine());
+
+                        Console.Write("É aluno (A) ou professor (P)? ");
+                        string tipo = Console.ReadLine().ToUpper();
+
+                        Pessoa pessoa;
+                        if (tipo == "A")
+                        {
+                            Console.Write("Matrícula: ");
+                            string matricula = Console.ReadLine();
+                            pessoa = new Aluno { Nome = nome, Idade = idade, Matricula = matricula };
+                        }
+                        else
+                        {
+                            Console.Write("Disciplina: ");
+                            string disciplina = Console.ReadLine();
+                            pessoa = new Professor { Nome = nome, Idade = idade, Disciplina = disciplina };
+                        }
+
+                        pessoas.Add(pessoa);
+
+                        Console.Write("Título do livro a emprestar: ");
+                        string tituloLivro = Console.ReadLine();
+
+                        Livro livro = bibliotecaLivrosDisponiveis(pessoas, biblioteca, tituloLivro);
+                        if (livro != null)
+                            biblioteca.RegistrarEmprestimo(pessoa, livro);
+                        break;
+
+                    case "4":
+                        Console.Write("Nome da pessoa: ");
+                        string nomePessoa = Console.ReadLine();
+
+                        Pessoa pessoaEncontrada = pessoas.Find(p => p.Nome == nomePessoa);
+                        if (pessoaEncontrada != null)
+                        {
+                            Console.Write("Título do livro a devolver: ");
+                            string tituloDev = Console.ReadLine();
+
+                            Livro livroDev = bibliotecaLivrosDisponiveis(pessoas, biblioteca, tituloDev, false);
+                            if (livroDev != null)
+                                biblioteca.RegistrarDevolucao(pessoaEncontrada, livroDev);
+                        }
+                        else
+                        {
+                            Console.WriteLine("Pessoa não encontrada.");
+                        }
+                        break;
+
+                    case "0":
+                        return;
+
+                    case "5":
+                        Console.WriteLine("O livro 'pare de se odiar' já está emprestado a Vinicios Foscolo.");
+                        break;
+
+                    default:
+                        Console.WriteLine("Opção inválida!");
+                        break;
+                }
+            }
+        }
+
+        // Função auxiliar para encontrar livro pelo título
+        static Livro bibliotecaLivrosDisponiveis(List<Pessoa> pessoas, Biblioteca biblioteca, string titulo, bool apenasDisponiveis = true)
+        {
+            var campo = typeof(Biblioteca).GetField("livros",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+            var livros = (List<Livro>)campo.GetValue(biblioteca);
+
+            if (apenasDisponiveis)
+                return livros.Find(l => l.Titulo == titulo && l.Disponivel);
+            else
+                return livros.Find(l => l.Titulo == titulo);
+        }
+    }
+}
